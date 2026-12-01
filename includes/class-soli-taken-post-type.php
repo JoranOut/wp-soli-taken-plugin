@@ -53,6 +53,8 @@ class Post_Type {
 			// search; the flag is evaluated per request so members still can.
 			'exclude_from_search' => ! is_user_logged_in(),
 			'publicly_queryable'  => true,
+			// No oEmbed for anyone: an embed on a public page would show the taak to visitors.
+			'embeddable'          => false,
 			'capability_type'     => 'post',
 			'rewrite'             => array( 'slug' => 'taken' ),
 			'show_in_rest'        => true,

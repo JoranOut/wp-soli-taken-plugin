@@ -47,7 +47,9 @@ plus one flag in `Post_Type`. Do not re-implement checks elsewhere.
 | Single page | HTTP 403 | `template_redirect` guard (`wp_die`), event-plugin pattern |
 | Archive | disabled | `has_archive => false`; the pretty URL (`/taken/`) 404s, and a `?post_type=soli_taak` query still hits the same 403 guard |
 | Site search | hidden | `exclude_from_search => ! is_user_logged_in()` in the CPT registration (per request) |
-| REST collection + single | HTTP 403 | `rest_request_before_callbacks` on `/wp/v2/taken*` |
+| REST collection + single | HTTP 403 | `rest_request_before_callbacks` on the handler: the post type's own REST controllers (posts, revisions, autosaves), never the route string, since core matches routes case-insensitively (`/wp/v2/TAKEN`). `rest_prepare_soli_taak` returns the same 403 as a last line |
+| oEmbed | 404 | `embeddable => false` (WP 6.8+) for everyone, plus `oembed_response_data` returning false |
+| `/?p=<id>`, `/?page_id=<id>` | HTTP 403, no redirect | the front-end guard runs at `template_redirect` priority 1, before `redirect_canonical`, and also checks the `p` / `page_id` query vars; a `redirect_canonical` filter refuses any target that is a taak, so the title slug never leaks through a 301 |
 | Taken A–Z block | login prompt | its secondary query is emptied by `pre_get_posts` like any other; `Taken_Index::render()` checks login only to show a prompt instead of an empty index |
 
 The main query for single/archive is deliberately *not* emptied in `pre_get_posts` —
