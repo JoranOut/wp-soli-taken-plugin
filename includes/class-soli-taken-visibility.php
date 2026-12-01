@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - The single page responds with HTTP 403; the archive is disabled
  *   (has_archive => false), and a ?post_type= query gets the same 403
  * - The REST endpoints (collection and single) respond with HTTP 403
+ * - oEmbed returns nothing, and canonical redirects never reveal a taak URL
  *
  * Site search is handled in Post_Type via a per-request exclude_from_search.
  * Logged-in users (any role) see everything; draft/private post statuses keep
@@ -22,8 +23,12 @@ class Visibility {
 
 	public function init() {
 		add_action( 'pre_get_posts', array( $this, 'hide_from_public_queries' ) );
-		add_action( 'template_redirect', array( $this, 'guard_front_end' ) );
+		// Before redirect_canonical (priority 10), so ?p=<id> gets the 403 and not a redirect.
+		add_action( 'template_redirect', array( $this, 'guard_front_end' ), 1 );
+		add_filter( 'redirect_canonical', array( $this, 'guard_redirect_canonical' ) );
 		add_filter( 'rest_request_before_callbacks', array( $this, 'guard_rest' ), 10, 3 );
+		add_filter( 'rest_prepare_' . Post_Type::POST_TYPE, array( $this, 'guard_rest_prepare' ) );
+		add_filter( 'oembed_response_data', array( $this, 'guard_oembed' ), 10, 2 );
 	}
 
 	/**
@@ -79,7 +84,11 @@ class Visibility {
 		}
 
 		$queried_types = (array) get_query_var( 'post_type' );
-		if ( ! is_singular( Post_Type::POST_TYPE ) && ! in_array( Post_Type::POST_TYPE, $queried_types, true ) ) {
+		if ( ! is_singular( Post_Type::POST_TYPE )
+			&& ! in_array( Post_Type::POST_TYPE, $queried_types, true )
+			&& ! $this->is_taak_id( get_query_var( 'p' ) )
+			&& ! $this->is_taak_id( get_query_var( 'page_id' ) )
+		) {
 			return;
 		}
 
@@ -91,13 +100,48 @@ class Visibility {
 	}
 
 	/**
-	 * 403 for logged-out REST requests to the taken routes. Logged-in
-	 * requests (cookie or application password) pass through untouched so the
+	 * Stops redirect_canonical() from sending a logged-out visitor to a taak
+	 * permalink, which would reveal its title slug. Covers ?p=<id> and the
+	 * slug guessing WordPress does on a 404.
+	 *
+	 * @param string|false $redirect_url Target URL.
+	 * @return string|false
+	 */
+	public function guard_redirect_canonical( $redirect_url ) {
+		if ( ! $redirect_url || is_user_logged_in() ) {
+			return $redirect_url;
+		}
+
+		// url_to_postid() runs a WP_Query, which hide_from_public_queries() would empty.
+		remove_action( 'pre_get_posts', array( $this, 'hide_from_public_queries' ) );
+		$post_id = url_to_postid( $redirect_url );
+		add_action( 'pre_get_posts', array( $this, 'hide_from_public_queries' ) );
+
+		if ( $this->is_taak_id( $post_id ) ) {
+			return false;
+		}
+
+		$query = array();
+		wp_parse_str( (string) wp_parse_url( $redirect_url, PHP_URL_QUERY ), $query );
+		if ( isset( $query[ Post_Type::POST_TYPE ] )
+			|| ( isset( $query['post_type'] ) && in_array( Post_Type::POST_TYPE, (array) $query['post_type'], true ) )
+		) {
+			return false;
+		}
+
+		return $redirect_url;
+	}
+
+	/**
+	 * 403 for logged-out REST requests handled by the taken controllers.
+	 * Matches the handler, not the route string: core matches routes
+	 * case-insensitively, so /wp/v2/TAKEN reaches the same controller.
+	 * Logged-in requests (cookie or application password) pass through so the
 	 * editor and the Query Loop preview keep working.
 	 *
 	 * @param mixed            $response Current response, null when nothing intervened yet.
-	 * @param array|callable   $handler  Route handler (unused).
-	 * @param \WP_REST_Request $request  The request.
+	 * @param array            $handler  Route handler.
+	 * @param \WP_REST_Request $request  The request (unused).
 	 * @return mixed
 	 */
 	public function guard_rest( $response, $handler, $request ) {
@@ -105,10 +149,63 @@ class Visibility {
 			return $response;
 		}
 
-		if ( 0 !== strpos( $request->get_route(), '/wp/v2/' . Post_Type::REST_BASE ) ) {
+		$callback = $handler['callback'] ?? null;
+		if ( ! is_array( $callback ) || ! is_object( $callback[0] ?? null ) ) {
 			return $response;
 		}
 
+		if ( ! in_array( $callback[0], $this->rest_controllers(), true ) ) {
+			return $response;
+		}
+
+		return $this->rest_forbidden();
+	}
+
+	/**
+	 * Last line for any REST path that still prepares a taak for a
+	 * logged-out visitor.
+	 *
+	 * @param \WP_REST_Response $response Prepared response.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function guard_rest_prepare( $response ) {
+		return is_user_logged_in() ? $response : $this->rest_forbidden();
+	}
+
+	/**
+	 * No oEmbed data for a taak, also when a later change makes it embeddable.
+	 *
+	 * @param array|false $data oEmbed response data.
+	 * @param \WP_Post    $post The post.
+	 * @return array|false
+	 */
+	public function guard_oembed( $data, $post ) {
+		if ( Post_Type::POST_TYPE === get_post_type( $post ) && ! is_user_logged_in() ) {
+			return false;
+		}
+		return $data;
+	}
+
+	private function is_taak_id( $id ) {
+		$id = absint( $id );
+		return $id > 0 && Post_Type::POST_TYPE === get_post_type( $id );
+	}
+
+	private function rest_controllers() {
+		$type = get_post_type_object( Post_Type::POST_TYPE );
+		if ( ! $type ) {
+			return array();
+		}
+		return array_filter(
+			array(
+				$type->get_rest_controller(),
+				$type->get_revisions_rest_controller(),
+				$type->get_autosave_rest_controller(),
+			)
+		);
+	}
+
+	private function rest_forbidden() {
 		return new \WP_Error(
 			'rest_forbidden',
 			__( 'Taken are only visible to members.', 'soli-taken' ),

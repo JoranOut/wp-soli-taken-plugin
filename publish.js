@@ -68,6 +68,7 @@ archive.glob('**/*', {
         'playwright-report/**',
         'playwright.config.js',
         'artifacts/**',
+        'mockups/**',
         'renovate.json',
         'CLAUDE.md',
         'todo.md',
