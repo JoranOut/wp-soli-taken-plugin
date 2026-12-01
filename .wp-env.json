@@ -26,6 +26,9 @@
         "WP_MEMORY_LIMIT": "512M",
         "WP_SITEURL": "http://localhost:8895",
         "WP_HOME": "http://localhost:8895"
+      },
+      "mappings": {
+        "wp-content/mu-plugins": "./e2e/fixtures/mu-plugins"
       }
     }
   }
