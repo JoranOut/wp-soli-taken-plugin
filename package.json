@@ -35,6 +35,6 @@
     "@wordpress/i18n": "^7.2.0",
     "@wordpress/scripts": "^31.0.0",
     "@wordpress/server-side-render": "^7.2.0",
-    "archiver": "^7.0.1"
+    "archiver": "^8.0.0"
   }
 }
