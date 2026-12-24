@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver');
 
 // What ships, relative to the repo root. Anything not listed stays out of the
 // zip. Repo-specific: adjust these lists when porting to another plugin.
@@ -44,7 +44,7 @@ if (missing.length) {
 }
 
 const output = fs.createWriteStream(path.join(__dirname, zipFileName));
-const archive = archiver('zip', { zlib: { level: 9 } });
+const archive = new ZipArchive({ zlib: { level: 9 } });
 
 output.on('close', () => {
     console.log(`${zipFileName}: ${archive.pointer()} bytes`);
