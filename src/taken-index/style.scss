@@ -102,10 +102,58 @@
 		}
 
 		span {
-			color: var(--taken-faint);
+			color: var(--taken-muted);
+			opacity: 0.35;
 		}
 
-		.is-current {
+	}
+
+	.taken-index__cats {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px;
+		margin: 0 auto 1.25rem;
+		padding: 0;
+		list-style: none;
+
+		a {
+			display: block;
+			padding: 6px 14px;
+			border: 1px solid var(--taken-line);
+			border-radius: 999px;
+			background: var(--taken-surface);
+			font-size: 0.875rem;
+			line-height: 1.3;
+			text-decoration: none;
+			color: var(--taken-ink);
+
+			&:hover,
+			&:focus-visible {
+				border-color: var(--taken-accent);
+				color: var(--taken-accent);
+			}
+		}
+	}
+
+	// The keyword-linker plugin underlines every list link in page content
+	// with a `background` shorthand at specificity (0,3,5); the repeated
+	// class gets these to (0,4,2) so the links keep their own look.
+	.taken-index__az.taken-index__az.taken-index__az li a {
+		background: none;
+
+		&.is-current {
+			background: var(--taken-accent);
+			color: var(--taken-on-accent);
+		}
+	}
+
+	.taken-index__cats.taken-index__cats.taken-index__cats li a {
+		background: var(--taken-surface);
+		padding-bottom: 6px;
+
+		&.is-current {
+			border-color: var(--taken-accent);
 			background: var(--taken-accent);
 			color: var(--taken-on-accent);
 		}
@@ -118,10 +166,10 @@
 
 	.taken-index__letter {
 		break-inside: avoid;
-		margin-bottom: 1.25rem;
+		margin-bottom: 2.5rem;
 
 		h2 {
-			margin: 0 0 4px;
+			margin: 0 0 8px;
 			padding-bottom: 6px;
 			border-bottom: 1px solid var(--taken-line);
 			font: 700 2.75rem/1 var(--taken-display);
@@ -131,11 +179,11 @@
 
 	.taken-index__item {
 		break-inside: avoid;
-		padding: 10px 0;
+		padding: 22px 0;
 		border-bottom: 1px dashed var(--taken-line);
 
 		h3 {
-			margin: 0 0 2px;
+			margin: 0 0 8px;
 			font-size: 1.125rem;
 			line-height: 1.3;
 			font-weight: 600;
@@ -152,7 +200,7 @@
 		}
 
 		p {
-			margin: 0 0 4px;
+			margin: 0 0 10px;
 			color: var(--taken-muted);
 			font-size: 0.95rem;
 		}
@@ -160,9 +208,9 @@
 
 	.taken-index__meta {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 16px;
-		margin: 0;
+		flex-direction: column;
+		gap: 2px;
+		margin: 14px 0 0;
 		font: 0.75rem/1.5 var(--taken-mono);
 		color: var(--taken-muted);
 

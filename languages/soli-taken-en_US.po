@@ -229,3 +229,47 @@ msgid ""
 msgstr ""
 "Searchable A–Z index of all taken, paginated by letter. Only visible to "
 "logged-in members."
+
+msgid "Time"
+msgstr "Time"
+
+msgid "Time:"
+msgstr "Time:"
+
+msgid "About 2 hours a week"
+msgstr "About 2 hours a week"
+
+#: build/taken-index/index.js:1
+msgid "Show the full text"
+msgstr "Show the full text"
+
+#: build/taken-index/index.js:1
+msgid "Shows every paragraph of a taak instead of a 30-word summary."
+msgstr "Shows every paragraph of a taak instead of a 30-word summary."
+
+msgid "Categories"
+msgstr "Categories"
+
+msgid "Category"
+msgstr "Category"
+
+msgid "Add New Category"
+msgstr "Add New Category"
+
+msgid "Edit Category"
+msgstr "Edit Category"
+
+msgid "Search Categories"
+msgstr "Search Categories"
+
+msgid "No categories found."
+msgstr "No categories found."
+
+msgid "All"
+msgstr "All"
+
+#. translators: 1: number of taken, 2: category name
+msgid "%1$d taak in “%2$s”"
+msgid_plural "%1$d taken in “%2$s”"
+msgstr[0] "%1$d taak in “%2$s”"
+msgstr[1] "%1$d taken in “%2$s”"

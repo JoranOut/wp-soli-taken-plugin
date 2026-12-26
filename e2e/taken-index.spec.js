@@ -110,6 +110,40 @@ test.describe('Taken A–Z index, logged out', () => {
 	});
 });
 
+test.describe('Taken A–Z categories', () => {
+	const cats = (page) => block(page).locator('.taken-index__cats');
+	const handen = ['Klusploeg', 'Opbouwploeg', 'Tuinploeg'];
+
+	test.beforeEach(async ({ page }) => {
+		await loginAsAdmin(page);
+		await page.goto(fixtures.pageUrl);
+	});
+
+	test('filters on a category and back to all', async ({ page }) => {
+		await cats(page).getByRole('link', { name: 'Handen uit de mouwen' }).click();
+
+		await expect(block(page).locator('.taken-index__summary')).toHaveText('3 taken in “Handen uit de mouwen”');
+		await expect(block(page).locator('.taken-index__item h3')).toHaveText(handen);
+		await expect(cats(page).locator('.is-current')).toHaveText('Handen uit de mouwen');
+
+		await cats(page).getByRole('link', { name: 'All' }).click();
+		await expect(block(page).locator('.taken-index__summary')).toContainText(/All \d+ taken/);
+	});
+
+	test('finds taken by their category name', async ({ page }) => {
+		await search(page, 'mouwen');
+		await expect(block(page).locator('.taken-index__item h3')).toHaveText(handen);
+	});
+
+	test('keeps the category when searching inside it', async ({ page }) => {
+		await cats(page).getByRole('link', { name: 'Handen uit de mouwen' }).click();
+		await search(page, 'tuin');
+
+		await expect(page).toHaveURL(/taken_categorie=handen-uit-de-mouwen/);
+		await expect(block(page).locator('.taken-index__item h3')).toHaveText(['Tuinploeg']);
+	});
+});
+
 test.describe('Taak pattern', () => {
 	test('is the starting content of a new taak', async ({ page }) => {
 		await loginAsAdmin(page);
@@ -127,6 +161,7 @@ test.describe('Taak pattern', () => {
 		expect(await classes.jsonValue()).toEqual([
 			'soli-taak-details',
 			'soli-taak-details__when',
+			'soli-taak-details__time',
 			'soli-taak-details__contact',
 		]);
 	});

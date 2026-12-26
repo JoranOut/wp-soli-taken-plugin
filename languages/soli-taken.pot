@@ -216,3 +216,39 @@ msgstr ""
 msgctxt "block description"
 msgid "Searchable A–Z index of all taken, paginated by letter. Only visible to logged-in members."
 msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Time:"
+msgstr ""
+
+msgid "About 2 hours a week"
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Add New Category"
+msgstr ""
+
+msgid "Edit Category"
+msgstr ""
+
+msgid "Search Categories"
+msgstr ""
+
+msgid "No categories found."
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+#. translators: 1: number of taken, 2: category name
+msgid "%1$d taak in “%2$s”"
+msgid_plural "%1$d taken in “%2$s”"
+msgstr[0] ""
+msgstr[1] ""
