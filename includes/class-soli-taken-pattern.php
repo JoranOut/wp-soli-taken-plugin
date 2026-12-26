@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The "Taak" block pattern: an intro paragraph and a details group with a
- * "when" and a "contact" paragraph. New taken start from it, and the taken
+ * "when", a "time" and a "contact" paragraph. New taken start from it, and the taken
  * index reads the two detail lines back by their class names.
  */
 class Pattern {
@@ -16,6 +16,7 @@ class Pattern {
 	const SLUG          = 'soli-taken/taak';
 	const DETAILS_CLASS = 'soli-taak-details';
 	const WHEN_CLASS    = 'soli-taak-details__when';
+	const TIME_CLASS    = 'soli-taak-details__time';
 	const CONTACT_CLASS = 'soli-taak-details__contact';
 
 	public function init() {
@@ -62,6 +63,7 @@ class Pattern {
 				sprintf( '<!-- wp:group {"className":"%1$s","layout":{"type":"flex","flexWrap":"wrap"}} -->', self::DETAILS_CLASS ),
 				sprintf( '<div class="wp-block-group %s">', self::DETAILS_CLASS ),
 				$paragraph( '<strong>' . esc_html__( 'When:', 'soli-taken' ) . '</strong> ' . esc_html__( 'Every Monday', 'soli-taken' ), self::WHEN_CLASS ),
+				$paragraph( '<strong>' . esc_html__( 'Time:', 'soli-taken' ) . '</strong> ' . esc_html__( 'About 2 hours a week', 'soli-taken' ), self::TIME_CLASS ),
 				$paragraph( '<strong>' . esc_html__( 'Contact:', 'soli-taken' ) . '</strong> ' . esc_html__( 'Name', 'soli-taken' ), self::CONTACT_CLASS ),
 				'</div>',
 				'<!-- /wp:group -->',
@@ -73,14 +75,17 @@ class Pattern {
 	 * Reads the pattern's detail lines from a taak's content, without their
 	 * bold label. Missing lines come back as ''.
 	 *
-	 * @return array{ when: string, contact: string, rest: string } `rest` is
-	 *         the text of every other block, for the summary.
+	 * @return array{ when: string, time: string, contact: string, rest: string, paragraphs: string[] }
+	 *         `rest` is the text of every other block, for the summary;
+	 *         `paragraphs` holds that same text one block at a time.
 	 */
 	public static function details( $content ) {
 		$found = array(
 			'when'    => '',
+			'time'    => '',
 			'contact' => '',
-			'rest'    => '',
+			'rest'       => '',
+			'paragraphs' => array(),
 		);
 		self::walk( parse_blocks( $content ), $found );
 		$found['rest'] = trim( preg_replace( '/\s+/u', ' ', $found['rest'] ) );
@@ -94,11 +99,17 @@ class Pattern {
 
 			if ( in_array( self::WHEN_CLASS, $classes, true ) ) {
 				$found['when'] = self::without_label( $block['innerHTML'] );
+			} elseif ( in_array( self::TIME_CLASS, $classes, true ) ) {
+				$found['time'] = self::without_label( $block['innerHTML'] );
 			} elseif ( in_array( self::CONTACT_CLASS, $classes, true ) ) {
 				$found['contact'] = self::without_label( $block['innerHTML'] );
 			} elseif ( $block['innerBlocks'] ) {
 				self::walk( $block['innerBlocks'], $found );
 			} else {
+				$text = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $block['innerHTML'] ), ENT_QUOTES, 'UTF-8' ) ) );
+				if ( '' !== $text ) {
+					$found['paragraphs'][] = $text;
+				}
 				$found['rest'] .= ' ' . wp_strip_all_tags( $block['innerHTML'] );
 			}
 		}

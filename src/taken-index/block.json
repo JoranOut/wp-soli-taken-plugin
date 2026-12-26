@@ -11,6 +11,10 @@
 		"perPage": {
 			"type": "number",
 			"default": 10
+		},
+		"fullText": {
+			"type": "boolean",
+			"default": false
 		}
 	},
 	"supports": {

@@ -9,14 +9,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The soli-taken/taken-index block: a searchable A–Z list of all published
  * taken. Pages are built from whole letter groups, so a letter never spans
- * two pages. Search and page travel as plain GET parameters, so it works
- * without JavaScript.
+ * two pages. Search, category and page travel as plain GET parameters, so it
+ * works without JavaScript.
  */
 class Taken_Index {
 
 	const SEARCH_PARAM = 'taken_zoek';
 	const PAGE_PARAM   = 'taken_pagina';
+	const CAT_PARAM    = 'taken_categorie';
 	const ANCHOR       = 'taken-index';
+
+	/** The category being filtered on during a render, kept in every link. */
+	private static $category = '';
 
 	public function init() {
 		add_action( 'init', array( $this, 'register_block' ) );
@@ -48,25 +52,34 @@ class Taken_Index {
 			);
 		}
 
-		$per_page = max( 1, (int) ( $attributes['perPage'] ?? 10 ) );
+		$per_page  = max( 1, (int) ( $attributes['perPage'] ?? 10 ) );
+		$full_text = ! empty( $attributes['fullText'] );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only GET filter.
 		$query = isset( $_GET[ self::SEARCH_PARAM ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::SEARCH_PARAM ] ) ) : '';
 		$page  = isset( $_GET[ self::PAGE_PARAM ] ) ? absint( $_GET[ self::PAGE_PARAM ] ) : 1;
+		$cat   = isset( $_GET[ self::CAT_PARAM ] ) ? sanitize_title( wp_unslash( $_GET[ self::CAT_PARAM ] ) ) : '';
 		// phpcs:enable
+
+		$categories     = self::categories();
+		self::$category = isset( $categories[ $cat ] ) ? $cat : '';
 
 		$terms   = self::terms( $query );
 		$entries = self::filter( self::entries(), $terms );
+		if ( '' !== self::$category ) {
+			$entries = array_values( array_filter( $entries, fn( $entry ) => in_array( self::$category, $entry['categories'], true ) ) );
+		}
 		$pages   = self::paginate( self::group( $entries ), $per_page );
 		$page    = min( max( 1, $page ), max( 1, count( $pages ) ) );
 		$current = $pages[ $page - 1 ] ?? array();
 
 		$html  = '<div ' . $wrapper . '>';
 		$html .= self::render_head( $query, count( $entries ) );
+		$html .= self::render_categories( $categories, $query );
 		if ( $entries ) {
 			$html .= self::render_letters( $pages, $page, $query );
 			$html .= '<div class="taken-index__cols">';
 			foreach ( $current as $letter => $items ) {
-				$html .= self::render_letter( $letter, $items, $terms );
+				$html .= self::render_letter( $letter, $items, $terms, $full_text );
 			}
 			$html .= '</div>';
 			$html .= self::render_pager( $pages, $page, $query );
@@ -96,6 +109,8 @@ class Taken_Index {
 		$entries = array();
 		foreach ( $posts as $post ) {
 			$details = Pattern::details( $post->post_content );
+			$cats    = get_the_terms( $post, Post_Type::TAXONOMY );
+			$cats    = is_array( $cats ) ? $cats : array();
 			$entry   = array(
 				'title'   => get_the_title( $post ),
 				'url'     => get_permalink( $post ),
@@ -103,12 +118,15 @@ class Taken_Index {
 				'excerpt' => has_excerpt( $post )
 					? wp_strip_all_tags( get_the_excerpt( $post ) )
 					: wp_trim_words( $details['rest'], 30 ),
+				'text'    => $details['paragraphs'],
 				'when'    => $details['when'],
+				'time'    => $details['time'],
 				'contact' => $details['contact'],
+				'categories' => wp_list_pluck( $cats, 'slug' ),
 			);
 
 			$entry['haystack'] = self::normalize(
-				implode( ' ', array( $entry['title'], $entry['excerpt'], wp_strip_all_tags( $post->post_content ) ) )
+				implode( ' ', array_merge( array( $entry['title'], $entry['excerpt'], wp_strip_all_tags( $post->post_content ) ), wp_list_pluck( $cats, 'name' ) ) )
 			);
 			$entry['sort']     = self::normalize( $entry['title'] );
 			$entries[]         = $entry;
@@ -204,6 +222,7 @@ class Taken_Index {
 	private static function url( $query, $page = 1 ) {
 		$args = array(
 			self::SEARCH_PARAM => '' !== $query ? $query : false,
+			self::CAT_PARAM    => '' !== self::$category ? self::$category : false,
 			self::PAGE_PARAM   => $page > 1 ? $page : false,
 		);
 
@@ -238,8 +257,15 @@ class Taken_Index {
 		foreach ( $action_args as $name => $value ) {
 			$hidden .= sprintf( '<input type="hidden" name="%s" value="%s">', esc_attr( $name ), esc_attr( $value ) );
 		}
+		if ( '' !== self::$category ) {
+			$hidden .= sprintf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::CAT_PARAM ), esc_attr( self::$category ) );
+		}
 
-		if ( '' === $query ) {
+		if ( '' === $query && '' !== self::$category ) {
+			$name = get_term_by( 'slug', self::$category, Post_Type::TAXONOMY );
+			/* translators: 1: number of taken, 2: category name */
+			$summary = esc_html( sprintf( _n( '%1$d taak in “%2$s”', '%1$d taken in “%2$s”', $total, 'soli-taken' ), $total, $name ? $name->name : self::$category ) );
+		} elseif ( '' === $query ) {
 			/* translators: %d: number of taken */
 			$summary = esc_html( sprintf( _n( '%d taak', 'All %d taken, alphabetical', $total, 'soli-taken' ), $total ) );
 		} else {
@@ -266,6 +292,48 @@ class Taken_Index {
 			esc_attr__( 'Search', 'soli-taken' ),
 			$summary
 		);
+	}
+
+	/**
+	 * Categories that hold at least one published taak, slug => name.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function categories() {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => Post_Type::TAXONOMY,
+				'hide_empty' => true,
+			)
+		);
+
+		return is_array( $terms ) ? wp_list_pluck( $terms, 'name', 'slug' ) : array();
+	}
+
+	/**
+	 * One link per category plus "All". A link keeps the search term and
+	 * starts at page one; the current category links back to all.
+	 */
+	private static function render_categories( $categories, $query ) {
+		if ( ! $categories ) {
+			return '';
+		}
+
+		$current = self::$category;
+		$links   = array( '' => __( 'All', 'soli-taken' ) ) + $categories;
+		$html    = '<ul class="taken-index__cats" aria-label="' . esc_attr__( 'Categories', 'soli-taken' ) . '">';
+		foreach ( $links as $slug => $name ) {
+			self::$category = $slug;
+			$html          .= sprintf(
+				'<li><a href="%s"%s>%s</a></li>',
+				esc_url( self::url( $query ) ),
+				$slug === $current ? ' class="is-current" aria-current="true"' : '',
+				esc_html( $name )
+			);
+		}
+		self::$category = $current;
+
+		return $html . '</ul>';
 	}
 
 	private static function render_letters( $pages, $current, $query ) {
@@ -295,19 +363,28 @@ class Taken_Index {
 		return $html . '</ul>';
 	}
 
-	private static function render_letter( $letter, $items, $terms ) {
+	/**
+	 * With $full_text every paragraph of the taak is shown instead of the
+	 * 30-word summary; a hand-written excerpt is then skipped too.
+	 */
+	private static function render_letter( $letter, $items, $terms, $full_text = false ) {
 		$html = '<section class="taken-index__letter"><h2>' . esc_html( $letter ) . '</h2>';
 
 		foreach ( $items as $item ) {
 			$html .= '<article class="taken-index__item">';
 			$html .= sprintf( '<h3><a href="%s">%s</a></h3>', esc_url( $item['url'] ), self::highlight( $item['title'], $terms ) );
-			if ( '' !== $item['excerpt'] ) {
+			if ( $full_text && $item['text'] ) {
+				foreach ( $item['text'] as $paragraph ) {
+					$html .= '<p>' . self::highlight( $paragraph, $terms ) . '</p>';
+				}
+			} elseif ( '' !== $item['excerpt'] ) {
 				$html .= '<p>' . self::highlight( $item['excerpt'], $terms ) . '</p>';
 			}
 
 			$meta = array_filter(
 				array(
 					__( 'When', 'soli-taken' )    => $item['when'],
+					__( 'Time', 'soli-taken' )    => $item['time'],
 					__( 'Contact', 'soli-taken' ) => $item['contact'],
 				),
 				fn( $value ) => '' !== $value

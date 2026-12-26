@@ -55,6 +55,14 @@ foreach ( $taken as list( $title, $intro, $wanneer, $contact ) ) {
 	);
 }
 
+// Three taken in one category, for the category filter and search tests.
+foreach ( array( 'Klusploeg', 'Opbouwploeg', 'Tuinploeg' ) as $title ) {
+	$found = get_posts( array( 'post_type' => 'soli_taak', 'post_status' => 'publish', 'title' => $title, 'numberposts' => 1, 'fields' => 'ids' ) );
+	if ( $found ) {
+		wp_set_object_terms( $found[0], array( 'Handen uit de mouwen' ), 'soli_taak_categorie' );
+	}
+}
+
 $page_title    = 'Taken A-Z';
 $existing_page = get_posts(
 	array(

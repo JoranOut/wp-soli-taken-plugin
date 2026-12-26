@@ -1,10 +1,16 @@
-/* The details group of the "Taak" pattern: when and contact as a compact labelled line. */
+/* The details group of the "Taak" pattern: when, time and contact, one labelled line each. */
 .soli-taak-details {
 	gap: 0.25rem 1.5rem;
 	padding-block: 0.75rem;
 	border-block: 1px solid var(--wp--preset--color--line, #e6e2da);
 	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
 	font-size: 0.875rem;
+}
+
+.soli-taak-details.is-layout-flex {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
 }
 
 .soli-taak-details > * {

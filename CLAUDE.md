@@ -14,8 +14,8 @@ Members-only tasks (taken) post type for Soli sites.
 4. **Taken A–Z block** (`soli-taken/taken-index`) — the members' search page:
    a central search bar over an alphabetical index, paginated by letter.
 5. **"Taak" block pattern** (`soli-taken/taak`) — the starting content of a
-   new taak: an intro paragraph and a details group with a *when* and a
-   *contact* paragraph. No custom fields; the index reads those two lines
+   new taak: an intro paragraph and a details group with a *when*, a *time*
+   and a *contact* paragraph. No custom fields; the index reads those lines
    back from the content.
 
 ## Architecture
@@ -86,12 +86,25 @@ visitors get a login prompt instead of any taak.
   holds each letter.
 - All taken are loaded once per render and filtered in PHP. Fine for the
   dozens Soli has; revisit if it ever reaches thousands.
-- Each entry shows its title, a summary and a When / Contact line.
-  `Pattern::details()` finds the two detail paragraphs by class name
-  (`soli-taak-details__when`, `__contact`) and drops their bold label, so
+- Each entry shows its title, a summary and When / Time / Contact, one line
+  each (the single taak's details group stacks them the same way).
+  `Pattern::details()` finds the detail paragraphs by class name
+  (`soli-taak-details__when`, `__time`, `__contact`) and drops their bold label, so
   editors may reword the label or move the paragraphs. The summary is the
   hand-written excerpt, or else the first 30 words of every other block.
-  A taak written without the pattern simply shows no When / Contact line.
+- **Categories** are the `soli_taak_categorie` taxonomy (hierarchical, so the
+  editor shows checkboxes). It is not public: no archive, no public query, no
+  rewrite, because a term archive would list taken to logged-out visitors. The
+  index shows one pill per category that holds a published taak, plus *All*,
+  as `?taken_categorie=<slug>`; the category travels in every link and as a
+  hidden field in the search form, so searching stays inside it. Category
+  names are part of the search haystack, so searching "organiseren" finds
+  the taken in that category.
+  With the block's `fullText` attribute (editor toggle *Show the full text*)
+  every paragraph is shown instead, one `<p>` per block, and the excerpt is
+  skipped.
+  A missing paragraph leaves its line out, so taken written before the
+  time line existed, or without the pattern, still render.
 
 ## "Taak" pattern
 

@@ -229,3 +229,47 @@ msgid ""
 msgstr ""
 "Doorzoekbare A–Z-index van alle taken, per letter verdeeld over pagina's. "
 "Alleen zichtbaar voor ingelogde leden."
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "Time:"
+msgstr "Tijd:"
+
+msgid "About 2 hours a week"
+msgstr "Ongeveer 2 uur per week"
+
+#: build/taken-index/index.js:1
+msgid "Show the full text"
+msgstr "Volledige tekst tonen"
+
+#: build/taken-index/index.js:1
+msgid "Shows every paragraph of a taak instead of a 30-word summary."
+msgstr "Toont alle alinea's van een taak in plaats van een samenvatting van 30 woorden."
+
+msgid "Categories"
+msgstr "Categorieën"
+
+msgid "Category"
+msgstr "Categorie"
+
+msgid "Add New Category"
+msgstr "Nieuwe categorie toevoegen"
+
+msgid "Edit Category"
+msgstr "Categorie bewerken"
+
+msgid "Search Categories"
+msgstr "Categorieën zoeken"
+
+msgid "No categories found."
+msgstr "Geen categorieën gevonden."
+
+msgid "All"
+msgstr "Alle"
+
+#. translators: 1: number of taken, 2: category name
+msgid "%1$d taak in “%2$s”"
+msgid_plural "%1$d taken in “%2$s”"
+msgstr[0] "%1$d taak in “%2$s”"
+msgstr[1] "%1$d taken in “%2$s”"
